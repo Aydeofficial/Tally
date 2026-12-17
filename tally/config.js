@@ -3,5 +3,5 @@
 // NEVER put the service_role key here or anywhere in the repository.
 window.TALLY_CONFIG = {
   url: "https://izitqnwujhdlsltvaacw.supabase.co",
-  key: "sb_publishable_Yt4R8AO0OoL-G6In8GWJmQ_Dhr5UmhS"
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6aXRxbnd1amhkbHNsdHZhYWN3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MzAzNjMsImV4cCI6MjExMzEwNjM2M30.mCe3Fn6BXHl4Hu_zQ4WXXTS0-CA7iAq7U4ZvSzsqjyI"
 };
