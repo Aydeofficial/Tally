@@ -197,7 +197,8 @@ $('#af').onsubmit=async e=>{e.preventDefault();amsg('');
   amsg(/invalid login/i.test(m)?'Wrong email or password. Check them and try again.':/already registered|already exists/i.test(m)?'An account with this email already exists. Log in instead.':/confirm/i.test(m)?'Confirm your email first, then log in.':m||'Something went wrong. Try again.')}
  else if(mode==='up'){const u=r.data.user;
   if(u&&u.identities&&u.identities.length===0)amsg('An account with this email already exists. Log in instead.');
-  else if(!r.data.session)amsg('Account created. Check your inbox to confirm your email, then log in.','ok')}};
+  else if(!r.data.session){const s=await sb.auth.signInWithPassword({email,password});
+   if(s.error)amsg('Account created. Check your inbox to confirm your email, then log in.','ok')}}};
 $('#lo').onclick=()=>sb.auth.signOut();
 
 sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>session?enter():leave(),0)});
