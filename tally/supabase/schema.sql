@@ -41,3 +41,14 @@ create policy "items_update_own" on public.items for update using (user_id = aut
   and exists (select 1 from public.lists l where l.id = list_id and l.user_id = auth.uid())
 );
 create policy "items_delete_own" on public.items for delete using (user_id = auth.uid());
+
+-- OPTIONAL: skip email confirmation (use if the dashboard has no "Confirm email" switch).
+create or replace function public.auto_confirm_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.email_confirmed_at := coalesce(new.email_confirmed_at, now());
+  return new;
+end $$;
+drop trigger if exists auto_confirm_user on auth.users;
+create trigger auto_confirm_user before insert on auth.users
+  for each row execute function public.auto_confirm_user();
