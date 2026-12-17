@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tally: simple lists that stay with you</title>
+<meta name="theme-color" content="#3B4BDC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F4F8;--surf:#fff;--ink:#14213D;--mut:#6B7592;--line:#E1E5EE;--acc:#3B4BDC;--accs:#E8EAFD;--onacc:#fff;--ok:#16A37A;--bad:#D93A40;--bads:#FCEBEC;--sh:0 1px 2px rgba(20,33,61,.06),0 10px 28px -14px rgba(20,33,61,.25);--ease:cubic-bezier(.34,1.56,.64,1)}
+[data-theme=dark]{--bg:#0E1424;--surf:#161E33;--ink:#EDF0FA;--mut:#8D97B5;--line:#26304D;--acc:#7C8BFF;--accs:#222B52;--onacc:#0E1424;--ok:#37D39F;--bad:#FF6B70;--bads:#3A2029;--sh:0 10px 28px -14px rgba(0,0,0,.6)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif;transition:background .25s,color .25s}
+h1,h2,h3{font-family:'Bricolage Grotesque',Figtree,sans-serif;letter-spacing:-.02em;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+input{background:var(--surf);border:1.5px solid var(--line);border-radius:12px;padding:.7rem .9rem;width:100%;transition:border-color .15s,box-shadow .15s}
+input:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px var(--accs)}
+.btn{background:var(--acc);color:var(--onacc);font-weight:600;padding:.7rem 1.1rem;border-radius:12px;transition:transform .2s var(--ease),filter .15s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.95)}.btn[disabled]{opacity:.6}
+.ghost{padding:.7rem 1rem;border-radius:12px;font-weight:500;color:var(--mut)}.ghost:hover{background:var(--accs);color:var(--ink)}
+.danger{background:var(--bad);color:#fff;font-weight:600;padding:.7rem 1.1rem;border-radius:12px}
+
+/* Auth */
+#auth{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:3rem;max-width:1080px;margin:0 auto;padding:2rem 1.5rem}
+.hero h1{font-size:clamp(3rem,8vw,5.5rem);font-weight:800;line-height:.95}
+.hero p{color:var(--mut);max-width:30ch;font-size:1.15rem;margin:1rem 0 2rem}
+.demo{display:grid;gap:.6rem;max-width:340px}
+.demo div{display:flex;align-items:center;gap:.8rem;background:var(--surf);padding:.8rem 1rem;border-radius:14px;box-shadow:var(--sh);font-weight:500}
+.demo i{width:24px;height:24px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;animation:fillbox .4s var(--ease) forwards;animation-delay:var(--d)}
+.demo i svg{width:16px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .35s ease forwards;animation-delay:var(--d)}
+.demo b{font-weight:500;background:linear-gradient(currentColor,currentColor) no-repeat 0 55%/0 2px;animation:strike .4s ease forwards;animation-delay:var(--d)}
+@keyframes fillbox{to{background:var(--ok);border-color:var(--ok)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes strike{to{background-size:100% 2px;color:var(--mut)}}
+.card{background:var(--surf);border-radius:22px;padding:2rem;box-shadow:var(--sh)}
+.card h2{font-size:1.7rem;margin-bottom:.3rem}
+.card form{display:grid;gap:1rem;margin-top:1.2rem}
+.card label{display:grid;gap:.35rem;font-weight:600;font-size:.92rem}
+.err{background:var(--bads);color:var(--bad);padding:.65rem .9rem;border-radius:10px;font-size:.92rem;font-weight:500;animation:shake .4s}
+.ok{background:var(--accs);color:var(--acc);padding:.65rem .9rem;border-radius:10px;font-weight:500}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.sw{margin-top:1rem;color:var(--mut);text-align:center}.sw button{color:var(--acc);font-weight:600}
+
+/* App */
+#app{min-height:100vh;display:grid;grid-template-columns:300px 1fr}
+aside{padding:1.5rem 1rem;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:1rem;position:sticky;top:0;height:100vh}
+.brand{display:flex;justify-content:space-between;align-items:center;padding:0 .5rem}
+.brand h1{font-size:1.6rem;font-weight:800}
+.iconb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--mut);font-size:1.1rem;transition:background .15s,transform .2s var(--ease)}
+.iconb:hover{background:var(--accs);color:var(--ink)}.iconb:active{transform:scale(.9)}
+#lists{display:grid;gap:.3rem;overflow:auto;align-content:start;flex:1}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.7rem .9rem;border-radius:12px;text-align:left;font-weight:500;transition:background .15s,transform .2s var(--ease);animation:slidein .35s var(--ease)}
+.ln:hover{background:var(--accs)}.ln[aria-current=true]{background:var(--acc);color:var(--onacc)}
+.ln span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt{min-width:26px;text-align:center;font-size:.8rem;font-weight:700;padding:.1rem .5rem;border-radius:99px;background:var(--accs);color:var(--acc)}
+.ln[aria-current=true] .cnt{background:rgba(255,255,255,.22);color:inherit}
+.bump{animation:bump .35s var(--ease)}@keyframes bump{50%{transform:scale(1.35)}}
+@keyframes slidein{from{opacity:0;transform:translateY(-8px) scale(.97)}}
+main{padding:2rem clamp(1rem,4vw,3rem);max-width:820px;width:100%}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.mh h2{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;line-height:1.05;word-break:break-word}
+.sub{color:var(--mut);margin:.4rem 0 0}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:1.2rem 0}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:9px;transition:width .6s var(--ease)}
+.add{display:grid;grid-template-columns:1fr auto auto;gap:.6rem;margin-bottom:1rem}
+.add input[type=date]{width:auto}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--line);border-radius:12px;padding:3px}
+.seg button{padding:.35rem .9rem;border-radius:9px;font-weight:600;font-size:.9rem;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:var(--sh)}
+#items{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.it{display:flex;align-items:center;gap:.8rem;background:var(--surf);padding:.75rem .9rem;border-radius:14px;box-shadow:var(--sh);transition:opacity .3s,transform .3s,background .2s;animation:slidein .4s var(--ease)}
+.it.out{opacity:0;transform:translateX(40px) scale(.96)}
+.it.over{outline:2px dashed var(--acc)}.it.drag{opacity:.4}
+.ck{flex:none;width:28px;height:28px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;transition:background .2s,border-color .2s,transform .3s var(--ease)}
+.ck:hover{border-color:var(--acc)}.ck:active{transform:scale(.85)}
+.ck svg{width:18px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .3s ease .08s}
+.done .ck{background:var(--ok);border-color:var(--ok)}.done .ck svg{stroke-dashoffset:0}
+.bd{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .6rem}
+.t{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 2px;transition:background-size .4s ease,color .3s;word-break:break-word}
+.done .t{background-size:100% 2px;color:var(--mut)}
+.due{font-size:.78rem;font-weight:600;padding:.1rem .55rem;border-radius:99px;background:var(--accs);color:var(--acc)}
+.due.late{background:var(--bads);color:var(--bad)}.done .due{opacity:.5}
+.ib{width:32px;height:32px;border-radius:9px;color:var(--mut);opacity:.7;transition:background .15s,opacity .15s}
+.ib:hover,.ib:focus-visible{opacity:1;background:var(--accs);color:var(--ink)}
+.grip{cursor:grab;color:var(--line);user-select:none;padding:0 .1rem}
+.edit{padding:.4rem .6rem}
+.empty{text-align:center;padding:3rem 1rem;color:var(--mut)}
+.empty h3{color:var(--ink);font-size:1.4rem;margin-bottom:.4rem}.empty .btn{margin-top:1rem}
+dialog{border:0;border-radius:20px;padding:1.6rem;background:var(--surf);color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.5);width:min(92vw,400px)}
+dialog::backdrop{background:rgba(10,15,30,.5);backdrop-filter:blur(3px)}
+dialog[open]{animation:pop .3s var(--ease)}@keyframes pop{from{opacity:0;transform:scale(.9)}}
+dialog h3{font-size:1.35rem;margin-bottom:.5rem}dialog p{color:var(--mut);margin:.2rem 0 1rem}dialog input{margin:.6rem 0 1rem}
+.row{display:flex;flex-direction:row-reverse;gap:.5rem}
+#toast{position:fixed;bottom:1.2rem;left:50%;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:.7rem 1.1rem;border-radius:12px;font-weight:500;transition:transform .35s var(--ease);z-index:9}
+#toast.on{transform:translate(-50%,0)}
+@media(max-width:820px){
+#auth{grid-template-columns:1fr;gap:1.5rem}.demo{display:none}
+#app{grid-template-columns:1fr}
+aside{position:static;height:auto;border:0;border-bottom:1px solid var(--line);padding:1rem}
+#lists{display:flex;overflow-x:auto;padding-bottom:.3rem}.ln{flex:none}
+.add{grid-template-columns:1fr auto}.add input[type=date]{grid-column:1/2;grid-row:2}.add .btn{grid-row:1;grid-column:2}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<section id="auth" hidden>
+  <div class="hero">
+    <h1>Tally</h1>
+    <p>Lists that follow you to every device.</p>
+    <div class="demo" aria-hidden="true">
+      <div><i style="--d:.8s"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><b style="--d:.8s">Create an account</b></div>
+      <div><i style="--d:1.6s"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><b style="--d:1.6s">Make your first list</b></div>
+      <div><i style="--d:2.4s"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><b style="--d:2.4s">Tick something off</b></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2 id="at">Welcome back</h2>
+    <p class="sub" id="as">Log in to see your lists.</p>
+    <form id="af" novalidate>
+      <div id="am" role="alert" hidden></div>
+      <label>Email<input id="em" type="email" autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input id="pw" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      <button class="btn" id="ab">Log in</button>
+    </form>
+    <p class="sw"><span id="aq">New here?</span> <button id="sw" type="button">Create an account</button></p>
+  </div>
+</section>
+
+<section id="app" hidden>
+  <aside>
+    <div class="brand"><h1>Tally</h1>
+      <div><button class="iconb" id="th" aria-label="Toggle dark mode">◐</button><button class="iconb" id="lo" aria-label="Log out" title="Log out">⏻</button></div></div>
+    <button class="btn" id="nl">+ New list</button>
+    <nav id="lists" aria-label="Your lists"></nav>
+  </aside>
+  <main id="main"></main>
+</section>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CK='<svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const sb=supabase.createClient(TALLY_CONFIG.url,TALLY_CONFIG.key);
+const S={lists:[],items:[],active:null,filter:'all'};
+let mode='in',tt;
+
+/* Theme */
+(function(){let t;try{t=localStorage.getItem('tally-theme')}catch(e){}
+ if(!t)t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+ document.documentElement.dataset.theme=t})();
+$('#th').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ document.documentElement.dataset.theme=t;try{localStorage.setItem('tally-theme',t)}catch(e){}};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+function ask({title,body,input,value='',ok='Save',danger}){return new Promise(res=>{
+ const d=$('#dlg');
+ d.innerHTML=`<form method="dialog"><h3>${title}</h3>${body?`<p>${body}</p>`:''}${input?`<input id="dv" maxlength="80" value="${esc(value)}" placeholder="${input}" aria-label="${input}">`:''}<div class="row"><button value="ok" class="${danger?'danger':'btn'}">${ok}</button><button value="cancel" class="ghost">Cancel</button></div></form>`;
+ d.returnValue='';d.onclose=()=>res(d.returnValue==='ok'?(input?$('#dv').value.trim():true):null);
+ d.showModal();if(input)$('#dv').select()})}
+
+/* Auth */
+function amsg(t,kind){const a=$('#am');a.hidden=!t;a.className=kind||'err';a.textContent=t||''}
+function setMode(m){mode=m;const up=m==='up';
+ $('#at').textContent=up?'Create your account':'Welcome back';
+ $('#as').textContent=up?'It takes ten seconds.':'Log in to see your lists.';
+ $('#ab').textContent=up?'Sign up':'Log in';$('#aq').textContent=up?'Already have an account?':'New here?';
+ $('#sw').textContent=up?'Log in':'Create an account';
+ $('#pw').autocomplete=up?'new-password':'current-password';amsg('')}
+$('#sw').onclick=()=>setMode(mode==='in'?'up':'in');
+$('#af').onsubmit=async e=>{e.preventDefault();amsg('');
+ const email=$('#em').value.trim(),password=$('#pw').value;
+ if(!email&&!password)return amsg('Enter your email and password.');
+ if(!email)return amsg('Enter your email address.');
+ if(!/^\S+@\S+\.\S+$/.test(email))return amsg('That email address doesn’t look right.');
+ if(!password)return amsg('Enter your password.');
+ if(mode==='up'&&password.length<6)return amsg('Use at least 6 characters for your password.');
+ const b=$('#ab');b.disabled=true;
+ const r=mode==='in'?await sb.auth.signInWithPassword({email,password}):await sb.auth.signUp({email,password});
+ b.disabled=false;
+ if(r.error){const m=r.error.message||'';
+  amsg(/invalid login/i.test(m)?'Wrong email or password. Check them and try again.':/already registered|already exists/i.test(m)?'An account with this email already exists. Log in instead.':/confirm/i.test(m)?'Confirm your email first, then log in.':m||'Something went wrong. Try again.')}
+ else if(mode==='up'){const u=r.data.user;
+  if(u&&u.identities&&u.identities.length===0)amsg('An account with this email already exists. Log in instead.');
+  else if(!r.data.session)amsg('Account created. Check your inbox to confirm your email, then log in.','ok')}};
+$('#lo').onclick=()=>sb.auth.signOut();
+
+sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>session?enter():leave(),0)});
+function leave(){S.lists=[];S.items=[];S.active=null;$('#app').hidden=true;$('#auth').hidden=false;$('#pw').value=''}
+async function enter(){
+ const [l,i]=await Promise.all([sb.from('lists').select('*').order('created_at'),sb.from('items').select('*').order('position')]);
+ if(l.error||i.error)return toast('Couldn’t load your lists. Refresh to try again.');
+ S.lists=l.data;S.items=i.data;if(!S.lists.find(x=>x.id===S.active))S.active=S.lists[0]?.id||null;
+ $('#auth').hidden=true;$('#app').hidden=false;render()}
+
+/* Data helpers */
+const open=id=>S.items.filter(i=>i.list_id===id&&!i.done).length;
+const cur=()=>S.lists.find(l=>l.id===S.active);
+const today=()=>new Date().toLocaleDateString('en-CA');
+const fmt=d=>new Date(d+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'});
+
+/* Render */
+function render(){
+ $('#lists').innerHTML=S.lists.map(l=>`<button class="ln" data-id="${l.id}" aria-current="${l.id===S.active}"><span>${esc(l.name)}</span><span class="cnt" aria-label="${open(l.id)} open">${open(l.id)}</span></button>`).join('');
+ const m=$('#main'),l=cur();
+ if(!l){m.innerHTML=`<div class="empty"><h3>No lists yet</h3><p>A list holds the things you need to get done.</p><button class="btn" id="first">Create your first list</button></div>`;
+  $('#first').onclick=newList;return}
+ const all=S.items.filter(i=>i.list_id===l.id),o=all.filter(i=>!i.done).length,d=all.length-o;
+ m.innerHTML=`<div class="mh"><div><h2>${esc(l.name)}</h2><p class="sub" id="sub">${o} open · ${d} done</p></div>
+ <div><button class="iconb" id="rn" aria-label="Rename list">✎</button><button class="iconb" id="dl" aria-label="Delete list">🗑</button></div></div>
+ <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${all.length?Math.round(d/all.length*100):0}"><i style="width:${all.length?d/all.length*100:0}%"></i></div>
+ <form class="add" id="addf"><label class="sr" for="ni">New item</label><input id="ni" maxlength="300" placeholder="Add an item and press Enter" autocomplete="off"><label class="sr" for="nd">Due date</label><input id="nd" type="date"><button class="btn">Add</button></form>
+ <div class="tools"><div class="seg" role="group" aria-label="Filter items">${['all','open','done'].map(f=>`<button data-f="${f}" aria-pressed="${S.filter===f}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('')}</div>
+ ${d?'<button class="ghost" id="clr">Clear completed</button>':''}</div>
+ <ul id="items"></ul>`;
+ renderItems()}
+
+function view(){const l=S.active;let a=S.items.filter(i=>i.list_id===l);
+ if(S.filter==='open')a=a.filter(i=>!i.done);if(S.filter==='done')a=a.filter(i=>i.done);
+ return a.sort((x,y)=>x.done-y.done||x.position-y.position)}
+
+function renderItems(){const ul=$('#items');if(!ul)return;const v=view(),t=today();
+ if(!v.length){ul.innerHTML=`<li class="empty"><h3>${S.filter==='done'?'Nothing done yet':S.filter==='open'?'All clear':'This list is empty'}</h3><p>${S.filter==='all'?'Add your first item above.':'Switch the filter to see other items.'}</p></li>`;return}
+ ul.innerHTML=v.map(i=>`<li class="it${i.done?' done':''}" data-id="${i.id}" draggable="true">
+ <span class="grip" aria-hidden="true">⠿</span>
+ <button class="ck" role="checkbox" aria-checked="${i.done}" aria-label="${esc(i.text)}">${CK}</button>
+ <div class="bd"><span class="t">${esc(i.text)}</span>${i.due?`<span class="due${!i.done&&i.due<t?' late':''}">${!i.done&&i.due<t?'Overdue · ':''}${fmt(i.due)}</span>`:''}</div>
+ <button class="ib" data-a="edit" aria-label="Edit ${esc(i.text)}">✎</button><button class="ib" data-a="del" aria-label="Delete ${esc(i.text)}">✕</button></li>`).join('')}
+
+function refreshCounts(){const l=cur();if(!l)return;const all=S.items.filter(i=>i.list_id===l.id),o=all.filter(i=>!i.done).length,d=all.length-o;
+ $('#sub').textContent=`${o} open · ${d} done`;
+ const b=$('.bar i');b.style.width=(all.length?d/all.length*100:0)+'%';
+ const c=document.querySelector(`.ln[data-id="${l.id}"] .cnt`);c.textContent=o;c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}
+
+/* Lists */
+async function newList(){const name=await ask({title:'New list',input:'List name',ok:'Create'});if(!name)return;
+ const {data,error}=await sb.from('lists').insert({name}).select().single();
+ if(error)return toast('Couldn’t create the list. Try again.');
+ S.lists.push(data);S.active=data.id;S.filter='all';render();setTimeout(()=>$('#ni')?.focus(),50)}
+$('#nl').onclick=newList;
+$('#lists').onclick=e=>{const b=e.target.closest('.ln');if(!b)return;S.active=b.dataset.id;S.filter='all';render()};
+
+async function renameList(){const l=cur(),name=await ask({title:'Rename list',input:'List name',value:l.name});if(!name||name===l.name)return;
+ const old=l.name;l.name=name;render();
+ const {error}=await sb.from('lists').update({name}).eq('id',l.id);if(error){l.name=old;render();toast('Couldn’t rename the list.')}}
+async function deleteList(){const l=cur();
+ if(!await ask({title:'Delete this list?',body:`“${esc(l.name)}” and all of its items will be gone for good.`,ok:'Delete list',danger:true}))return;
+ const {error}=await sb.from('lists').delete().eq('id',l.id);if(error)return toast('Couldn’t delete the list.');
+ S.lists=S.lists.filter(x=>x.id!==l.id);S.items=S.items.filter(i=>i.list_id!==l.id);S.active=S.lists[0]?.id||null;render();toast('List deleted')}
+
+/* Items */
+$('#main').addEventListener('submit',async e=>{if(e.target.id!=='addf')return;e.preventDefault();
+ const inp=$('#ni'),text=inp.value.trim();if(!text){inp.focus();return toast('Type something to add.')}
+ const pos=Math.max(0,...S.items.filter(i=>i.list_id===S.active).map(i=>i.position))+10;
+ const {data,error}=await sb.from('items').insert({list_id:S.active,text,due:$('#nd').value||null,position:pos}).select().single();
+ if(error)return toast('Couldn’t add the item. Try again.');
+ S.items.push(data);if(S.filter==='done')S.filter='all';render();$('#ni').focus()});
+
+$('#main').addEventListener('click',async e=>{
+ const t=e.target;
+ if(t.closest('#rn'))return renameList();if(t.closest('#dl'))return deleteList();
+ const f=t.closest('[data-f]');if(f){S.filter=f.dataset.f;return render()}
+ if(t.closest('#clr')){const ids=S.items.filter(i=>i.list_id===S.active&&i.done).map(i=>i.id);
+  const {error}=await sb.from('items').delete().in('id',ids);if(error)return toast('Couldn’t clear completed items.');
+  S.items=S.items.filter(i=>!ids.includes(i.id));render();return toast(`Cleared ${ids.length} completed`)}
+ const li=t.closest('.it');if(!li)return;const it=S.items.find(i=>i.id===li.dataset.id);
+ if(t.closest('.ck')){it.done=!it.done;li.classList.toggle('done',it.done);li.querySelector('.ck').setAttribute('aria-checked',it.done);refreshCounts();
+  const {error}=await sb.from('items').update({done:it.done}).eq('id',it.id);
+  if(error){it.done=!it.done;toast('Couldn’t save that change.')}
+  setTimeout(()=>{render()},650)}
+ else if(t.closest('[data-a=del]')){li.classList.add('out');
+  const {error}=await sb.from('items').delete().eq('id',it.id);
+  if(error){li.classList.remove('out');return toast('Couldn’t delete the item.')}
+  S.items=S.items.filter(i=>i!==it);setTimeout(render,300)}
+ else if(t.closest('[data-a=edit]'))editItem(li,it)});
+
+function editItem(li,it){const bd=li.querySelector('.bd');bd.innerHTML=`<input class="edit" maxlength="300" value="${esc(it.text)}" aria-label="Edit item text">`;
+ const inp=bd.querySelector('input');inp.focus();inp.select();let fin=false;
+ const done=async save=>{if(fin)return;fin=true;const v=inp.value.trim();
+  if(save&&v&&v!==it.text){const old=it.text;it.text=v;const {error}=await sb.from('items').update({text:v}).eq('id',it.id);if(error){it.text=old;toast('Couldn’t save that edit.')}}
+  renderItems()};
+ inp.onkeydown=e=>{if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)};inp.onblur=()=>done(true)}
+
+/* Drag and drop reorder */
+let drag=null;
+$('#main').addEventListener('dragstart',e=>{const li=e.target.closest('.it');if(!li)return;drag=li.dataset.id;li.classList.add('drag');e.dataTransfer.effectAllowed='move'});
+$('#main').addEventListener('dragend',()=>{drag=null;renderItems()});
+$('#main').addEventListener('dragover',e=>{const li=e.target.closest('.it');if(!li||!drag)return;e.preventDefault();
+ document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));if(li.dataset.id!==drag)li.classList.add('over')});
+$('#main').addEventListener('drop',async e=>{const li=e.target.closest('.it');if(!li||!drag||li.dataset.id===drag)return;e.preventDefault();
+ const v=view(),from=v.findIndex(i=>i.id===drag),to=v.findIndex(i=>i.id===li.dataset.id);
+ v.splice(to,0,v.splice(from,1)[0]);
+ const ch=[];v.forEach((i,n)=>{const p=(n+1)*10;if(i.position!==p){i.position=p;ch.push(i)}});
+ renderItems();
+ const r=await Promise.all(ch.map(i=>sb.from('items').update({position:i.position}).eq('id',i.id)));
+ if(r.some(x=>x.error))toast('Couldn’t save the new order.')});
+</script>
+</body>
+</html>
